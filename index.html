@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HM</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="96x96" href="favicon-96.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<meta name="theme-color" content="#0f1d2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HM">
+<meta name="application-name" content="HM">
+<style>
+  html,body{margin:0;height:100%;background:#0f1d2b;color:#c9fbe8;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+  #splash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+  #splash img{width:128px;height:128px;border-radius:28px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  #msg{font-size:16px;opacity:.85}
+  #go{display:none;background:#2fd17f;color:#06231a;border:0;border-radius:12px;padding:12px 26px;font-size:17px;font-weight:700;text-decoration:none}
+  iframe{position:fixed;top:env(safe-area-inset-top,0);left:0;width:100%;height:calc(100% - env(safe-area-inset-top,0px));border:0;display:none;background:#fff}
+</style>
+</head>
+<body>
+<div id="splash"><img src="icon-512.png" alt="HM"><div id="msg">جاري فتح التطبيق…</div><a id="go" href="#">افتح التطبيق</a></div>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
+(function(){
+  var msg=document.getElementById('msg'), go=document.getElementById('go');
+  function open(cfg){
+    var url=cfg.url;
+    go.href=url;
+    if (cfg.frame){
+      var f=document.createElement('iframe');
+      f.src=url; f.allow='geolocation *; camera *; clipboard-write *';
+      f.onload=function(){ f.style.display='block'; document.getElementById('splash').style.display='none'; };
+      document.body.appendChild(f);
+    } else {
+      location.replace(url);
+    }
+    setTimeout(function(){ msg.textContent='إذا ما انفتح، اضغط هنا:'; go.style.display='inline-block'; }, 6000);
+  }
+  fetch('config.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(open).catch(function(){
+    msg.textContent='تأكد من الإنترنت وارجع افتح التطبيق';
+  });
+})();
+</script>
+</body>
+</html>
