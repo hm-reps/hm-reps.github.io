@@ -21,17 +21,46 @@
   #msg{font-size:16px;opacity:.85}
   #go{display:none;background:#2fd17f;color:#06231a;border:0;border-radius:12px;padding:12px 26px;font-size:17px;font-weight:700;text-decoration:none}
   iframe{position:fixed;top:env(safe-area-inset-top,0);left:0;width:100%;height:calc(100% - env(safe-area-inset-top,0px));border:0;display:none;background:#fff}
+  #setup{min-height:100%;box-sizing:border-box;padding:40px 20px;flex-direction:column;align-items:center;gap:16px;text-align:center}
+  #setup .big{width:150px;height:150px;border-radius:34px;box-shadow:0 12px 34px rgba(0,0,0,.45)}
+  #setup h1{margin:6px 0 0;font-size:24px;color:#fff;letter-spacing:1px}
+  .lead{margin:0;font-size:17px;line-height:1.7}
+  #install{background:#2fd17f;color:#06231a;border:0;border-radius:14px;padding:14px 30px;font-size:19px;font-weight:800;font-family:inherit}
+  .box{background:rgba(255,255,255,.07);border:1px solid rgba(95,230,196,.25);border-radius:16px;padding:16px 18px;font-size:16px;line-height:2;text-align:right;max-width:380px;width:100%;box-sizing:border-box}
+  .k{display:inline-block;background:#2fd17f;color:#06231a;border-radius:6px;padding:0 7px;font-weight:800}
+  .sec{color:#8fe9c8;font-size:15px;margin-top:6px}
 </style>
 </head>
 <body>
 <div id="splash"><img src="icon-512.png" alt="HM"><div id="msg">جاري فتح التطبيق…</div><a id="go" href="#">افتح التطبيق</a></div>
+<div id="setup" style="display:none">
+  <img src="icon-512.png" alt="HM" class="big">
+  <h1>HYFAC · MEDINZA</h1>
+  <p class="lead">ضيف التطبيق للشاشة الرئيسية حتى يطلع عندك بأيقونة HM</p>
+  <button id="install" style="display:none">📲 ثبّت التطبيق</button>
+  <div class="box" id="ios" style="display:none"><b>آيفون:</b><br>1. اضغط زر المشاركة <span class="k">⬆︎</span> جوة الشاشة<br>2. اختار <b>«إضافة إلى الشاشة الرئيسية»</b><br>3. اضغط <b>«إضافة»</b></div>
+  <div class="box" id="andr"><b>أندرويد:</b><br>1. اضغط النقاط الثلاث <span class="k">⋮</span> فوق<br>2. اختار <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b><br>3. اضغط <b>«تثبيت»</b></div>
+  <a id="go2" class="sec" href="#">أو افتح التطبيق بدون تثبيت</a>
+</div>
 <script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
 (function(){
+  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
   var msg=document.getElementById('msg'), go=document.getElementById('go');
+  var deferred=null;
+  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferred=e; document.getElementById('install').style.display='block'; });
+  document.getElementById('install').onclick=function(){ if(deferred){ deferred.prompt(); deferred=null; } };
+  function getCfg(){ return fetch('config.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}); }
+  if (!standalone){
+    document.getElementById('splash').style.display='none';
+    document.getElementById('setup').style.display='flex';
+    if (isIOS){ document.getElementById('ios').style.display='block'; document.getElementById('andr').style.display='none'; }
+    getCfg().then(function(c){ document.getElementById('go2').href=c.url; });
+    return;
+  }
   function open(cfg){
-    var url=cfg.url;
-    go.href=url;
+    var url=cfg.url; go.href=url;
     if (cfg.frame){
       var f=document.createElement('iframe');
       f.src=url; f.allow='geolocation *; camera *; clipboard-write *';
@@ -42,9 +71,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
     }
     setTimeout(function(){ msg.textContent='إذا ما انفتح، اضغط هنا:'; go.style.display='inline-block'; }, 6000);
   }
-  fetch('config.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(open).catch(function(){
-    msg.textContent='تأكد من الإنترنت وارجع افتح التطبيق';
-  });
+  getCfg().then(open).catch(function(){ msg.textContent='تأكد من الإنترنت وارجع افتح التطبيق'; });
 })();
 </script>
 </body>
